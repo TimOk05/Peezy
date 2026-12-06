@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const url='https://timok05.github.io/Peezy/';
-const directory=path.join(os.tmpdir(),'peezy-demo-revision-review');
+const directory=path.join(os.tmpdir(),'peezy-motion-review');
 fs.mkdirSync(directory,{recursive:true});
 const browser=await chromium.launch();
 const errors=[];
@@ -20,7 +20,16 @@ for(const width of [390,1440]){
   assert.match(await page.title(),/Peezy/);
   assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex, nofollow');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await page.locator('.hero-line').count(),3);
   await page.screenshot({path:path.join(directory,`live-${width}.png`),animations:'disabled'});
+  const displacement=await page.evaluate(async()=>{
+    const card=document.querySelector('.work-card');
+    scrollTo({top:card.getBoundingClientRect().top+scrollY-innerHeight+220,behavior:'instant'});
+    const positions=[];
+    for(let i=0;i<40;i++){await new Promise(requestAnimationFrame);positions.push(card.getBoundingClientRect().top+scrollY);}
+    return Math.max(...positions)-Math.min(...positions);
+  });
+  assert(displacement<1,`Gallery moved ${displacement}px after entering the viewport`);
   if(width===390){
     await page.locator('.work-card').first().click();
     assert(await page.locator('#photo-dialog').isVisible());
@@ -40,4 +49,4 @@ for(const width of [390,1440]){
 }
 await browser.close();
 assert.deepEqual(errors,[]);
-console.log(JSON.stringify({url,status:200,widths:[390,1440],gallery:'passed',enquiryPreview:'passed',errors,screenshots:directory}));
+console.log(JSON.stringify({url,status:200,widths:[390,1440],gallery:'passed',scrollStability:'passed',enquiryPreview:'passed',errors,screenshots:directory}));

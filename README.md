@@ -34,6 +34,6 @@ Booking policies are expanded before the payment preview and require a read ackn
 
 The preview validates locally and displays the full selected service amount. It cannot reserve an appointment or charge a card; it has no card fields, payment SDK, backend, or checkout endpoint. A visitor may explicitly copy an enquiry and open Instagram to send it themselves. Without JavaScript the preview button stays disabled and a direct contact fallback is shown.
 
-Two restrained animation treatments use browser APIs and CSS: staggered gallery/section entrances, and service-selection/price transitions. They run once or on interaction, leave content available without animation, and honour reduced motion, including preference changes while the page is open.
+A one-second hero entrance combines masked typography, a diagonal green cut across the photograph and a stamp landing. It finishes immediately on scrolling or touch and never replays when scrolling back. Gallery and section content remain stationary: there are no scroll-triggered entrance effects. Service-selection/price feedback remains local to the chosen control. All motion honours reduced motion, including preference changes while the page is open. No animation libraries are used.
 
 Sources, design decisions and verification are in [DESIGN.md](DESIGN.md), [ASSETS.md](ASSETS.md) and [DEMO-HANDOFF.md](DEMO-HANDOFF.md).

@@ -144,22 +144,22 @@ const enquiryObserver = new IntersectionObserver(entries => {
 enquiryObserver.observe(document.querySelector('#enquire'));
 enquiryObserver.observe(document.querySelector('.hero-copy .button'));
 
-// Animate on entry without ever making content depend on an observer firing.
-const revealTargets = [...document.querySelectorAll('.work-card, .section-heading, .approach-heading, .booking-intro')];
-const revealObserver = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    if (!entry.isIntersecting) return;
-    revealObserver.unobserve(entry.target);
-    if (reducedMotion.matches) return;
-    const galleryIndex = [...document.querySelectorAll('.work-card')].indexOf(entry.target);
-    const delay = innerWidth > 900 && galleryIndex >= 0 ? galleryIndex * 90 : 0;
-    entry.target.animate([
-      {opacity: .15, transform: 'translateY(26px)'},
-      {opacity: 1, transform: 'translateY(0)'}
-    ], {duration: 650, delay, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards'});
-  });
-}, {threshold: .12});
-revealTargets.forEach(element => revealObserver.observe(element));
+// The entrance is confined to the hero. Scroll content stays in its final position.
+// Finish the entrance immediately when the visitor starts navigating the page.
+const hero = document.querySelector('.hero');
+function finishHeroIntro() {
+  hero.classList.add('intro-finished');
+}
+if (reducedMotion.matches || scrollY > 0 || (location.hash && location.hash !== '#home')) finishHeroIntro();
+window.addEventListener('scroll', finishHeroIntro, {passive: true, once: true});
+window.addEventListener('wheel', finishHeroIntro, {passive: true, once: true});
+window.addEventListener('touchstart', finishHeroIntro, {passive: true, once: true});
+hero.addEventListener('animationend', event => {
+  if (event.animationName === 'hero-photo-settle') finishHeroIntro();
+});
 reducedMotion.addEventListener('change', event => {
-  if (event.matches) document.getAnimations().forEach(animation => animation.cancel());
+  if (event.matches) {
+    finishHeroIntro();
+    document.getAnimations().forEach(animation => animation.cancel());
+  }
 });

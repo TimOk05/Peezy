@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-const shots = path.join(os.tmpdir(),'peezy-demo-revision-review');
+const shots = path.join(os.tmpdir(),'peezy-motion-review');
 fs.mkdirSync(shots,{recursive:true});
 async function ready(page) {
   await page.goto('./');
@@ -180,16 +180,9 @@ test('booking policies preserve the client’s amounts, thresholds and unresolve
   expect(await page.evaluate(()=>document.querySelector('#booking-policies').compareDocumentPosition(document.querySelector('.form-submit')) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   await expect(page.locator('body')).not.toContainText(/deposit|16 minutes|£30/);
 });
-test('gallery entrance and price animations run normally and stop with reduced motion', async ({page}) => {
+test('price feedback stops when reduced motion is enabled', async ({page}) => {
   await page.setViewportSize({width:1440,height:1000});
   await ready(page);
-  await page.evaluate(()=>document.querySelector('#work').scrollIntoView({behavior:'instant',block:'start'}));
-  await expect.poll(()=>page.locator('.work-card').first().evaluate(element=>element.getAnimations().length)).toBeGreaterThan(0);
-  await page.locator('.work-card').evaluateAll(elements=>elements.forEach(element=>element.getAnimations().forEach(animation=>{animation.pause();animation.currentTime=250;})));
-  await page.screenshot({path:path.join(shots,'gallery-animation.png')});
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await expect.poll(()=>page.evaluate(()=>document.getAnimations().filter(animation=>animation.playState==='running'||animation.playState==='paused').length)).toBe(0);
-  await page.emulateMedia({reducedMotion:'no-preference'});
   await page.getByRole('radio',{name:'Line ups £15'}).check();
   await expect.poll(()=>page.locator('#booking-total').evaluate(element=>element.getAnimations().length)).toBeGreaterThan(0);
   await expect(page.locator('#booking-total')).toHaveText('£15');
@@ -197,3 +190,62 @@ test('gallery entrance and price animations run normally and stop with reduced m
   await expect.poll(()=>page.locator('#booking-total').evaluate(element=>element.getAnimations().length)).toBe(0);
   await page.locator('.booking-review').screenshot({path:path.join(shots,'booking-policies-desktop.png'),animations:'disabled'});
 });
+
+for (const width of [390,1440]) {
+  test(`hero entrance is contained, interruptible and never replays on scroll at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height:1000});
+    await page.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{
+      // Freeze the real loading sequence before it ends, independent of screenshot speed.
+      document.querySelector('.hero').getAnimations({subtree:true}).forEach(animation=>animation.pause());
+    },{once:true}));
+    await ready(page);
+    const hero=page.locator('.hero');
+    expect(await hero.evaluate(element=>element.getAnimations({subtree:true}).length)).toBeGreaterThan(0);
+    const initialHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
+    const initialBox=await hero.boundingBox();
+    for (const time of [180,420,720]) {
+      await hero.evaluate((element,time)=>element.getAnimations({subtree:true}).forEach(animation=>animation.currentTime=time),time);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(initialHeight);
+      expect(await hero.boundingBox()).toEqual(initialBox);
+      await page.screenshot({path:path.join(shots,`entrance-${width}-${time}.png`)});
+    }
+    await page.mouse.wheel(0,160);
+    await expect.poll(()=>hero.evaluate(element=>element.getAnimations({subtree:true}).length)).toBe(0);
+    await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+    await expect(page.getByRole('heading',{level:1})).toBeVisible();
+    expect(await hero.evaluate(element=>element.getAnimations({subtree:true}).length)).toBe(0);
+    await page.screenshot({path:path.join(shots,`hero-finished-${width}.png`)});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.reload();
+    expect(await hero.evaluate(element=>element.getAnimations({subtree:true}).length)).toBe(0);
+    await expect(page.getByRole('heading',{level:1})).toBeVisible();
+  });
+
+  test(`scrolling never displaces visible gallery or section content at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height:900});
+    await ready(page);
+    const samples=await page.evaluate(async()=>{
+      const results=[];
+      for(const selector of ['.work-card','.approach-heading','.booking-intro']) {
+        const element=document.querySelector(selector);
+        scrollTo({top:element.getBoundingClientRect().top+scrollY-innerHeight+220,behavior:'instant'});
+        const frames=[];
+        for(let i=0;i<45;i++) {
+          await new Promise(requestAnimationFrame);
+          frames.push({top:element.getBoundingClientRect().top+scrollY,scroll:scrollY,height:document.documentElement.scrollHeight,opacity:getComputedStyle(element).opacity});
+        }
+        results.push({selector,frames});
+      }
+      return results;
+    });
+    for(const {frames} of samples) {
+      expect(Math.max(...frames.map(f=>f.top))-Math.min(...frames.map(f=>f.top))).toBeLessThan(1);
+      expect(new Set(frames.map(f=>f.scroll)).size).toBe(1);
+      expect(new Set(frames.map(f=>f.height)).size).toBe(1);
+      expect(frames.every(f=>f.opacity==='1')).toBe(true);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.locator('.work-grid').screenshot({path:path.join(shots,`stable-gallery-${width}.png`)});
+  });
+}
