@@ -1,0 +1,16 @@
+{
+  "name": "peezys-lab-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent website concept for Peezy's Lab, Leicester.",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "check": "node --check app.js && node scripts/check.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
