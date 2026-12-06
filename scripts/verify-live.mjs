@@ -1,0 +1,39 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const url='https://timok05.github.io/Peezy/';
+const directory=path.join(os.tmpdir(),'peezy-demo-review');
+fs.mkdirSync(directory,{recursive:true});
+const browser=await chromium.launch();
+const errors=[];
+for(const width of [390,1440]){
+  const page=await browser.newPage({viewport:{width,height:width===390?900:1000}});
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+  page.on('requestfailed',request=>errors.push(request.url()));
+  page.on('response',response=>{if(response.status()>=400)errors.push(`${response.status()} ${response.url()}`);});
+  const response=await page.goto(url,{waitUntil:'networkidle'});
+  assert.equal(response.status(),200);
+  await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(image=>image.decode()));});
+  assert.match(await page.title(),/Peezy/);
+  assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex, nofollow');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path:path.join(directory,`live-${width}.png`),animations:'disabled'});
+  if(width===390){
+    await page.locator('.work-card').first().click();
+    assert(await page.locator('#photo-dialog').isVisible());
+    await page.keyboard.press('Escape');
+    await page.getByLabel('Your name').fill('Demo visitor');
+    await page.getByLabel('Tell us about your cut').fill('I would like to discuss a new cut.');
+    await page.getByRole('button',{name:'Preview my message'}).click();
+    assert(await page.locator('#message-dialog').isVisible());
+    assert.match(await page.locator('#message-preview').inputValue(),/Demo visitor/);
+    await page.keyboard.press('Escape');
+  }
+  await page.close();
+}
+await browser.close();
+assert.deepEqual(errors,[]);
+console.log(JSON.stringify({url,status:200,widths:[390,1440],gallery:'passed',enquiryPreview:'passed',errors,screenshots:directory}));
