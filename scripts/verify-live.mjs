@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const url='https://timok05.github.io/Peezy/';
-const directory=path.join(os.tmpdir(),'peezy-demo-review');
+const directory=path.join(os.tmpdir(),'peezy-demo-revision-review');
 fs.mkdirSync(directory,{recursive:true});
 const browser=await chromium.launch();
 const errors=[];
@@ -27,9 +27,13 @@ for(const width of [390,1440]){
     await page.keyboard.press('Escape');
     await page.getByLabel('Your name').fill('Demo visitor');
     await page.getByLabel('Tell us about your cut').fill('I would like to discuss a new cut.');
-    await page.getByRole('button',{name:'Preview my message'}).click();
+    await page.getByRole('radio',{name:'Shear trim + haircut £20'}).check();
+    await page.getByLabel('I’ve read the booking policies shown above.').check();
+    await page.getByRole('button',{name:'Preview booking & payment'}).click();
     assert(await page.locator('#message-dialog').isVisible());
     assert.match(await page.locator('#message-preview').inputValue(),/Demo visitor/);
+    assert.equal(await page.locator('#preview-total').textContent(),'£20');
+    await page.screenshot({path:path.join(directory,'live-payment-preview.png'),animations:'disabled'});
     await page.keyboard.press('Escape');
   }
   await page.close();

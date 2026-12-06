@@ -6,13 +6,17 @@
 Used only to identify the business in the client demo requested by Tim. Public accessibility is not a royalty-free licence. The mark remains the business’s property. The small favicon is a simplified concept mark created for this demo; it is not asserted to be an official supplied favicon.
 
 ## Actual work photographs
-`assets/work-hero.jpg`, `work-detail.jpg`, `work-front.jpg`, `work-shape.jpg`, `work-texture.jpg` — extracted from the @peezys_lab Instagram screenshot supplied by Tim in this chat on 6 December 2026, explicitly in support of this demo. Source profile: https://www.instagram.com/peezys_lab/.
+Updated on 6 December 2026 after the client requested that their supplied work be clearly visible. Tim provided three original JPEG files in `C:/Users/Tim/OneDrive/Desktop/for/` for this named-client demo. They are copied byte-for-byte, with no generative edits, retouching or recompression.
 
-Source attachment: `codex-clipboard-6bdef5ef-8924-4d74-84e5-070a8f7d20b2.png`. Only genuine-looking individual work posts are used; the split before/after meme in the top left is excluded. No hairstyle, face, background, or result has been generated or retouched. Plain cropping and JPEG export only. See `scripts/prepare-photos.mjs` for reproducible regions. The full screenshot, account UI and browser tabs are not published or committed.
+| Site asset | Original filename | Dimensions | Size |
+| --- | --- | --- | --- |
+| `assets/client-cut-front.jpg` | `906372506_17960542140066899_3753293156488292965_n.jpg` | 1080 × 1440 | 101,170 bytes |
+| `assets/client-cut-texture.jpg` | `937647640_17963953491066899_7344538329846448569_n.jpg` | 1080 × 1440 | 111,545 bytes |
+| `assets/client-hairline.jpg` | `885389116_17957353437066899_3988874393988472576_n.jpg` | 1080 × 1440 | 168,388 bytes |
 
-Basis: user supplied reference imagery for this named-client concept. This does not establish a transferable stock licence. For an official production site the business should supply original files and confirm the necessary usage permissions. The demo captions identify Instagram as the source, without inventing post dates or service names.
+The gallery preserves each complete 3:4 photograph. Its viewer uses `object-fit: contain` to show the full original. The hero uses responsive CSS framing of the front-view photograph. The three photos total 381,103 bytes. No external image CDN requests at runtime.
 
-All five portfolio images total about 274 kB. No external image CDN requests at runtime.
+The previous five screenshot-derived work images and their extraction script have been removed from the current source and deployment. No conversation or browser screenshots are used. Image provenance is the client via Tim; the supplied material is for this client concept and is not claimed to have a general stock licence.
 
 ## Fonts
 - Barlow Condensed ExtraBold (800), Google Fonts: https://fonts.google.com/specimen/Barlow+Condensed. SIL Open Font License, included as `assets/fonts/OFL-Barlow.txt`.

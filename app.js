@@ -65,6 +65,33 @@ const detailsField = document.querySelector('#cut-details');
 const messagePreview = document.querySelector('#message-preview');
 const copyStatus = document.querySelector('#copy-status');
 const copyButton = document.querySelector('#copy-message');
+const serviceOptions = [...form.querySelectorAll('input[name="service"]')];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function selectedService() {
+  const selected = serviceOptions.find(option => option.checked);
+  return {name: selected.value, price: `£${selected.dataset.price}`};
+}
+function updatePaymentSummary() {
+  const service = selectedService();
+  document.querySelector('#selected-service').textContent = service.name;
+  document.querySelector('#booking-total').textContent = service.price;
+  if (!reducedMotion.matches) {
+    [document.querySelector('#selected-service'), document.querySelector('#booking-total')].forEach(element => {
+      element.getAnimations().forEach(animation => animation.cancel());
+      element.animate([{opacity: .3, transform: 'translateY(8px)'}, {opacity: 1, transform: 'translateY(0)'}], {
+        duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)'
+      });
+    });
+  }
+}
+serviceOptions.forEach(option => option.addEventListener('change', updatePaymentSummary));
+document.querySelectorAll('.service-choice').forEach(link => {
+  link.addEventListener('click', () => {
+    const option = serviceOptions.find(option => option.value === link.dataset.service);
+    option.checked = true;
+    updatePaymentSummary();
+  });
+});
 function localDateKey() {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -83,13 +110,15 @@ form.addEventListener('submit', event => {
   if (detailsField.value.trim().length < 5) detailsField.setCustomValidity('Tell us a little more about the cut or advice you would like.');
   if (dateField.value && dateField.value < dateField.min) dateField.setCustomValidity('Please choose today or a future date.');
   if (!form.reportValidity()) return;
-  const intention = new FormData(form).get('intention');
+  const service = selectedService();
   const dateText = dateField.value
     ? new Date(`${dateField.value}T12:00:00`).toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})
     : 'Flexible — please let me know your availability.';
-  messagePreview.value = `Hi Peezy’s Lab! I’m ${nameField.value.trim()} and I’d like to enquire about an appointment.\n\nWhat I have in mind: ${intention}.\n${detailsField.value.trim()}\n\nPreferred date: ${dateText}\n\nCould you confirm the options, price, availability and studio address? Thanks!`;
+  document.querySelector('#preview-service').textContent = service.name;
+  document.querySelector('#preview-total').textContent = service.price;
+  messagePreview.value = `Hi Peezy’s Lab! I’m ${nameField.value.trim()} and I’d like to enquire about an appointment.\n\nSelected service: ${service.name} — ${service.price}.\nFull payment of ${service.price} is required at booking.\n\nWhat I have in mind:\n${detailsField.value.trim()}\n\nPreferred date: ${dateText}\n\nI have read your booking policies. Could you confirm availability and the studio address? Thanks!`;
   copyStatus.textContent = '';
-  copyButton.innerHTML = 'Copy message <span aria-hidden="true">+</span>';
+  copyButton.innerHTML = 'Copy enquiry <span aria-hidden="true">+</span>';
   openDialog(messageDialog, form.querySelector('button[type="submit"]'));
 });
 form.querySelector('button[type="submit"]').disabled = false;
@@ -114,3 +143,23 @@ const enquiryObserver = new IntersectionObserver(entries => {
 }, {threshold: 0});
 enquiryObserver.observe(document.querySelector('#enquire'));
 enquiryObserver.observe(document.querySelector('.hero-copy .button'));
+
+// Animate on entry without ever making content depend on an observer firing.
+const revealTargets = [...document.querySelectorAll('.work-card, .section-heading, .approach-heading, .booking-intro')];
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    revealObserver.unobserve(entry.target);
+    if (reducedMotion.matches) return;
+    const galleryIndex = [...document.querySelectorAll('.work-card')].indexOf(entry.target);
+    const delay = innerWidth > 900 && galleryIndex >= 0 ? galleryIndex * 90 : 0;
+    entry.target.animate([
+      {opacity: .15, transform: 'translateY(26px)'},
+      {opacity: 1, transform: 'translateY(0)'}
+    ], {duration: 650, delay, easing: 'cubic-bezier(.2,.75,.2,1)', fill: 'backwards'});
+  });
+}, {threshold: .12});
+revealTargets.forEach(element => revealObserver.observe(element));
+reducedMotion.addEventListener('change', event => {
+  if (event.matches) document.getAnimations().forEach(animation => animation.cancel());
+});

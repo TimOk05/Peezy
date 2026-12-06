@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-const shots = path.join(os.tmpdir(),'peezy-demo-review');
+const shots = path.join(os.tmpdir(),'peezy-demo-revision-review');
 fs.mkdirSync(shots,{recursive:true});
 async function ready(page) {
   await page.goto('./');
@@ -10,7 +10,7 @@ async function ready(page) {
     await document.fonts.ready;
     await Promise.all([...document.images].map(image => image.decode()));
     await new Promise((resolve,reject) => {
-      const image = new Image();image.onload=resolve;image.onerror=reject;image.src='assets/work-hero.jpg';
+      const image = new Image();image.onload=resolve;image.onerror=reject;image.src='assets/client-cut-front.jpg';
     });
   });
 }
@@ -28,9 +28,8 @@ for (const width of [390,768,1440]) {
     await page.screenshot({path:path.join(shots,`full-${width}.png`),fullPage:true,animations:'disabled'});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await page.evaluate(()=>[...document.images].every(image=>image.complete && image.naturalWidth>0))).toBe(true);
-    const smallControls = await page.locator('input:not([type=radio]),textarea').evaluateAll(elements=>elements.filter(element=>getComputedStyle(element).display!=='none' && parseFloat(getComputedStyle(element).fontSize)<16).map(element=>element.id));
-    // The readonly preview has intentionally compact body text; primary form inputs stay at 16px.
-    expect(smallControls.filter(id=>id!=='message-preview')).toEqual([]);
+    const smallControls = await page.locator('input:not([type=radio]):not([type=checkbox]),textarea').evaluateAll(elements=>elements.filter(element=>getComputedStyle(element).display!=='none' && parseFloat(getComputedStyle(element).fontSize)<16).map(element=>element.id));
+    expect(smallControls).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
@@ -54,11 +53,14 @@ test('mobile menu opens, closes with Escape and navigates to visible anchors', a
 test('gallery opens each genuine image and restores keyboard focus', async ({page}) => {
   await ready(page);
   const cards=page.locator('.work-card');
-  for(let i=0;i<4;i++) {
+  await expect(cards).toHaveCount(3);
+  for(let i=0;i<3;i++) {
     const card=cards.nth(i);
     await card.click();
     await expect(page.locator('#photo-dialog')).toBeVisible();
     await expect(page.locator('#photo-dialog-title')).toHaveText(await card.getAttribute('data-caption'));
+    await expect(page.locator('#enlarged-photo')).toHaveAttribute('src',await card.getAttribute('data-image'));
+    expect(await page.locator('#enlarged-photo').evaluate(image=>image.naturalWidth)).toBe(1080);
     if(i===0)await page.screenshot({path:path.join(shots,'gallery-open.png')});
     await page.keyboard.press('Escape');
     await expect(page.locator('#photo-dialog')).not.toBeVisible();
@@ -71,22 +73,27 @@ test('enquiry validates, previews and copies without sending anything', async ({
   await ready(page);
   const outbound=[];
   page.on('request',request=>{if(request.method()!=='GET')outbound.push(request.url());});
-  const submit=page.getByRole('button',{name:'Preview my message'});
+  const submit=page.getByRole('button',{name:'Preview booking & payment'});
   await submit.click();
   await expect(page.locator('#message-dialog')).not.toBeVisible();
   await expect(page.locator('#client-name')).toBeFocused();
   await page.getByLabel('Your name').fill('Alex');
   await page.getByLabel('Tell us about your cut').fill('Keep the length on top and tidy up the sides.');
-  await page.getByLabel('Try something new').check();
+  await page.getByRole('radio',{name:'Line ups £15'}).check();
   await page.getByLabel('Preferred date').fill('2000-01-01');
   await submit.click();
   await expect(page.locator('#message-dialog')).not.toBeVisible();
   await page.getByLabel('Preferred date').fill('');
   await submit.click();
+  await expect(page.locator('#message-dialog')).not.toBeVisible();
+  await expect(page.locator('#policies-read')).toBeFocused();
+  await page.getByLabel('I’ve read the booking policies shown above.').check();
+  await submit.click();
   await expect(page.locator('#message-dialog')).toBeVisible();
-  await expect(page.locator('#message-preview')).toHaveValue(/Alex[\s\S]*Try something new[\s\S]*tidy up the sides[\s\S]*Flexible/);
+  await expect(page.locator('#message-preview')).toHaveValue(/Alex[\s\S]*Line ups — £15[\s\S]*Full payment of £15[\s\S]*tidy up the sides[\s\S]*Flexible/);
+  await expect(page.locator('#preview-total')).toHaveText('£15');
   await page.screenshot({path:path.join(shots,'message-mobile.png')});
-  await page.getByRole('button',{name:'Copy message'}).click();
+  await page.getByRole('button',{name:'Copy enquiry'}).click();
   await expect(page.getByRole('status')).toContainText('Copied.');
   expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('Hi Peezy’s Lab! I’m Alex');
   await expect(page.getByRole('link',{name:'Open Instagram'})).toHaveAttribute('href','https://www.instagram.com/peezys_lab/');
@@ -98,13 +105,14 @@ test('whitespace is rejected and clipboard denial has a manual fallback', async 
   await ready(page);
   await page.getByLabel('Your name').fill('   ');
   await page.getByLabel('Tell us about your cut').fill('      ');
-  await page.getByRole('button',{name:'Preview my message'}).click();
+  await page.getByRole('button',{name:'Preview booking & payment'}).click();
   await expect(page.locator('#message-dialog')).not.toBeVisible();
   await page.getByLabel('Your name').fill('Alex');
   await page.getByLabel('Tell us about your cut').fill('I would like advice about my next cut.');
+  await page.getByLabel('I’ve read the booking policies shown above.').check();
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('Denied'))},configurable:true}));
-  await page.getByRole('button',{name:'Preview my message'}).click();
-  await page.getByRole('button',{name:'Copy message'}).click();
+  await page.getByRole('button',{name:'Preview booking & payment'}).click();
+  await page.getByRole('button',{name:'Copy enquiry'}).click();
   await expect(page.getByRole('status')).toContainText('Select and copy');
   await expect(page.locator('#message-preview')).toBeFocused();
 });
@@ -121,13 +129,71 @@ test('reduced motion, keyboard skip link and FAQ work', async ({page}) => {
   await expect(page.getByText('Leicester, LE3. Ask Peezy’s Lab')).toBeVisible();
   await question.press('Enter');
   await expect(page.getByText('Leicester, LE3. Ask Peezy’s Lab')).not.toBeVisible();
+  await page.getByRole('radio',{name:'Line ups £15'}).check();
+  expect(await page.evaluate(()=>document.getAnimations().filter(animation=>animation.playState==='running').length)).toBe(0);
 });
 test('JavaScript-disabled fallback cannot submit personal details', async ({browser}) => {
   const context=await browser.newContext({javaScriptEnabled:false});
   const page=await context.newPage();
   await page.goto('http://127.0.0.1:4187/Peezy/');
-  await expect(page.getByRole('button',{name:'Preview my message'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Preview booking & payment'})).toBeDisabled();
   await expect(page.locator('noscript p')).toBeVisible();
-  await expect(page.locator('noscript p')).toContainText('Message previews need JavaScript.');
+  await expect(page.locator('noscript p')).toContainText('Booking previews need JavaScript.');
   await context.close();
+});
+test('each exact service carries its full price through selection and the demo preview', async ({page}) => {
+  await ready(page);
+  const unexpectedRequests=[];
+  page.on('request',request=>{if(request.method()!=='GET'||!request.url().startsWith('http://127.0.0.1:4187/'))unexpectedRequests.push(request.url());});
+  await page.getByLabel('Your name').fill('Alex');
+  await page.getByLabel('Tell us about your cut').fill('Please keep the texture on top.');
+  await page.getByLabel('I’ve read the booking policies shown above.').check();
+  for(const [name,price] of [['Shape ups','£10'],['Line ups','£15'],['Shear trim + haircut','£20']]){
+    await page.getByRole('link',{name:`Choose ${name} — ${price}`,exact:true}).click();
+    await expect(page.getByRole('radio',{name:`${name} ${price}`,exact:true})).toBeChecked();
+    await expect(page.locator('#selected-service')).toHaveText(name);
+    await expect(page.locator('#booking-total')).toHaveText(price);
+    await page.getByRole('button',{name:'Preview booking & payment'}).click();
+    await expect(page.locator('#preview-service')).toHaveText(name);
+    await expect(page.locator('#preview-total')).toHaveText(price);
+    await expect(page.locator('#message-preview')).toHaveValue(new RegExp(`Full payment of ${price} is required at booking`));
+    await expect(page.locator('.message-explainer')).toContainText('no payment has been taken');
+    await page.keyboard.press('Escape');
+  }
+  expect(unexpectedRequests).toEqual([]);
+});
+test('booking policies preserve the client’s amounts, thresholds and unresolved boundaries', async ({page}) => {
+  await ready(page);
+  const policies=page.locator('#booking-policies');
+  await expect(policies).toContainText('Please arrive with clean, combed hair, free from styling products, gels and oils.');
+  await expect(page.locator('.late-fees>div').nth(0)).toHaveText('10 minutes late£5 extra');
+  await expect(page.locator('.late-fees>div').nth(1)).toHaveText('15 minutes late£10 extra');
+  await expect(page.locator('#late-policy')).toContainText('not added together');
+  await expect(page.locator('#late-policy')).not.toContainText('£15');
+  await expect(page.locator('#cancellation-policy')).toContainText('less than 48 hours');
+  await expect(page.locator('#cancellation-policy')).toContainText('will not be refunded');
+  await expect(page.locator('#cancellation-policy .policy-clarification')).toContainText('confirm the refund terms');
+  await expect(page.locator('#rescheduling-policy')).toContainText('More than 24 hours’ notice: your payment can be carried over');
+  await expect(page.locator('#rescheduling-policy')).toContainText('Less than 24 hours’ notice: your payment cannot be carried over. You must make a new booking and pay again.');
+  await expect(page.locator('#rescheduling-policy .policy-clarification')).toContainText('exactly 24 hours’ notice, please confirm');
+  expect(await policies.locator('details').count()).toBe(0);
+  expect(await page.evaluate(()=>document.querySelector('#booking-policies').compareDocumentPosition(document.querySelector('.form-submit')) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+  await expect(page.locator('body')).not.toContainText(/deposit|16 minutes|£30/);
+});
+test('gallery entrance and price animations run normally and stop with reduced motion', async ({page}) => {
+  await page.setViewportSize({width:1440,height:1000});
+  await ready(page);
+  await page.evaluate(()=>document.querySelector('#work').scrollIntoView({behavior:'instant',block:'start'}));
+  await expect.poll(()=>page.locator('.work-card').first().evaluate(element=>element.getAnimations().length)).toBeGreaterThan(0);
+  await page.locator('.work-card').evaluateAll(elements=>elements.forEach(element=>element.getAnimations().forEach(animation=>{animation.pause();animation.currentTime=250;})));
+  await page.screenshot({path:path.join(shots,'gallery-animation.png')});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>page.evaluate(()=>document.getAnimations().filter(animation=>animation.playState==='running'||animation.playState==='paused').length)).toBe(0);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.getByRole('radio',{name:'Line ups £15'}).check();
+  await expect.poll(()=>page.locator('#booking-total').evaluate(element=>element.getAnimations().length)).toBeGreaterThan(0);
+  await expect(page.locator('#booking-total')).toHaveText('£15');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>page.locator('#booking-total').evaluate(element=>element.getAnimations().length)).toBe(0);
+  await page.locator('.booking-review').screenshot({path:path.join(shots,'booking-policies-desktop.png'),animations:'disabled'});
 });

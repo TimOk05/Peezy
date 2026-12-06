@@ -1,6 +1,6 @@
 # Peezy’s Lab — website concept
 
-An independent, responsive demo for a Leicester LE3 barber. Black and green editorial styling, real supplied Instagram imagery, accessible photo viewer and a local-only appointment-message builder.
+An independent, responsive demo for a Leicester LE3 barber. Black and green editorial styling, three original client photographs, accessible photo viewer, exact service prices and a local-only booking/payment preview.
 
 Live target: https://timok05.github.io/Peezy/
 
@@ -28,6 +28,12 @@ The build copies only site files and assets into `dist/`. Tests and review scree
 
 Buildless HTML/CSS and procedural vanilla JavaScript. The only development dependency is `@playwright/test`. No framework, runtime packages, analytics, backend, payment or booking integration.
 
-This is visibly a preview, with `noindex, nofollow`; no canonical pointing at an unknown official domain, invented LocalBusiness schema, prices, address, opening hours or reviews. The message builder validates locally, previews text and copies only on the visitor’s click. It does not submit data. A visitor can open Instagram separately to send their own message. Without JavaScript the submit button stays disabled and a direct contact fallback is shown.
+This is visibly a preview, with `noindex, nofollow`; no canonical pointing at an unknown official domain, invented LocalBusiness schema, address, opening hours or reviews. Client-confirmed prices: Shape ups £10; Line ups £15; Shear trim + haircut £20. Each remains a separate service.
+
+Booking policies are expanded before the payment preview and require a read acknowledgement. They reflect full payment at booking, the separate £5/£10 late charges at 10/15 minutes, clean-hair preparation, cancellation under 48 hours and rescheduling above/below 24 hours. Unspecified refund terms and the exactly-24-hour boundary are referred back to the business.
+
+The preview validates locally and displays the full selected service amount. It cannot reserve an appointment or charge a card; it has no card fields, payment SDK, backend, or checkout endpoint. A visitor may explicitly copy an enquiry and open Instagram to send it themselves. Without JavaScript the preview button stays disabled and a direct contact fallback is shown.
+
+Two restrained animation treatments use browser APIs and CSS: staggered gallery/section entrances, and service-selection/price transitions. They run once or on interaction, leave content available without animation, and honour reduced motion, including preference changes while the page is open.
 
 Sources, design decisions and verification are in [DESIGN.md](DESIGN.md), [ASSETS.md](ASSETS.md) and [DEMO-HANDOFF.md](DEMO-HANDOFF.md).

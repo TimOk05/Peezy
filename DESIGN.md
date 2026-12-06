@@ -16,12 +16,12 @@
 - Barlow Condensed 800 for expressive upper-case headlines, DM Sans 400 and 600 for body and controls. Local TTF assets. Body 16–18px, controls/labels 14px minimum, secondary metadata smaller.
 - First screen: asymmetric editorial split, headline “Your cut. Down to a science.”, large real portrait, location visible, one primary appointment-enquiry action. Desktop aligns text and portrait; mobile stacks tightly with the portrait still prominent.
 - Alternate black hero, light approach, dark work gallery, bright-green location band and quiet enquiry panel; no repeated icon-card sections.
-- Photos: five separate JPEG regions exported at the screenshot’s native resolution through browser capture. No retouching or generative changes to the people or hairstyles. No Instagram/browser chrome, full screenshot excluded from the repository and deployment. Small actual logo with a textual wordmark.
-- Motion: brief opacity/translate entrance and restrained photo zoom on hover. No looping marquee, cursor effects or scroll interception. Reduced-motion mode removes transitions.
-- Distinctive useful interaction: visitor chooses their intention and builds a concise appointment message; preview, copy, then Instagram. No sending, booking, fake availability or prices.
+- Photos (updated with the client’s originals): three 1080 × 1440 JPEGs supplied by Tim, copied unchanged. Gallery uses the full frames and comes directly after the hero. Large single-column photographs on phones; the viewer contains the full original. No screenshot-derived work images remain. Small actual logo with a textual wordmark.
+- Motion: brief hero entrance and restrained photo zoom on hover. At Tim’s request, added staggered gallery/section entrances on scroll and animated selection/price updates. No looping marquee, cursor effects or scroll interception. Content is visible by default; reduced-motion mode prevents the effects and cancels animations if the preference changes.
+- Distinctive useful interaction: visitor chooses an exact client-confirmed service, reads the expanded policies, then previews the full amount and an enquiry. No sending, real booking, card collection or fake availability.
 
 ## Unknowns / boundaries
-Exact address, opening hours, prices, specific service menu and appointment availability unconfirmed. Leicester LE3 only. Demo is visibly labelled and noindex. No ratings, invented reviews, claims about years in business or fake portfolio.
+Exact address, opening hours and appointment availability remain unconfirmed. Leicester LE3 only. Tim has now supplied the client’s exact service names/prices and booking policies. Refunds for cancellation at least 48 hours before the visit and the exactly-24-hour rescheduling boundary remain unconfirmed. The demo is visibly labelled and noindex. No ratings, invented reviews, claims about years in business or fake portfolio.
 
 ## Visual acceptance — completed 6 December 2026
 Opened the hero and full-page screenshots at 390, 768 and 1440px, mobile menu, open gallery and mobile message preview. Saved outside source at `C:/Users/Tim/AppData/Local/Temp/peezy-demo-review/`.
@@ -33,4 +33,9 @@ Observed and corrected:
 - Duplicate mobile primary action on first screen: fixed bottom action now appears only after the hero action leaves view and disappears around the form.
 - Small body copy and gallery/form controls: main body increased to 16px, gallery labels and intention controls to 14px; form inputs and message preview are 16px.
 
-Final assessment: recognisable green/black PL identity, large genuine hair detail in the hero, visible service/location/action, different section compositions, mobile gallery with touch controls, readable enquiry flow. No horizontal overflow at tested widths. Source photos remain screenshot-resolution; high-resolution originals would be appropriate for a production handover.
+Initial assessment: recognisable green/black PL identity, large genuine hair detail in the hero, visible service/location/action, different section compositions, mobile gallery with touch controls, readable enquiry flow. No horizontal overflow at tested widths. The initial screenshot-resolution photo limitation has been resolved by the subsequent client-supplied originals.
+
+## Client revision and animation request — 6 December 2026
+Preserved the established design. Promoted the three original photographs to immediately below the hero; replaced the generic approach rows with the exact service menu. The booking area now separates visit details from fully expanded policies, with the full price, read acknowledgement and demo-preview action after the rules. On phones, these appear in the same logical order in a single column. No invented durations or available appointment slots.
+
+Revision screenshots are outside the source in `C:/Users/Tim/AppData/Local/Temp/peezy-demo-revision-review/`. First visual inspection of full pages at 390, 768 and 1440px found readable policies, three complete photographs and no overflow or overlapping text. The motion check includes the normal gallery entrance, changing the service amount and cancelling motion when the reduced-motion preference is enabled.
