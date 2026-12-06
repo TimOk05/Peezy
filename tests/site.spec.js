@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
-const shots = path.join(os.tmpdir(),'peezy-motion-review');
+const shots = path.join(os.tmpdir(),'peezy-heading-effects-review');
 fs.mkdirSync(shots,{recursive:true});
 async function ready(page) {
   await page.goto('./');
@@ -203,7 +203,8 @@ for (const width of [390,1440]) {
     expect(await hero.evaluate(element=>element.getAnimations({subtree:true}).length)).toBeGreaterThan(0);
     const initialHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
     const initialBox=await hero.boundingBox();
-    for (const time of [180,420,720]) {
+    expect(await hero.evaluate(element=>Math.max(...element.getAnimations({subtree:true}).map(animation=>animation.effect.getComputedTiming().endTime)))).toBeGreaterThanOrEqual(2000);
+    for (const time of [360,840,1440]) {
       await hero.evaluate((element,time)=>element.getAnimations({subtree:true}).forEach(animation=>animation.currentTime=time),time);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(initialHeight);
@@ -227,13 +228,14 @@ for (const width of [390,1440]) {
     await ready(page);
     const samples=await page.evaluate(async()=>{
       const results=[];
-      for(const selector of ['.work-card','.approach-heading','.booking-intro']) {
+      for(const selector of ['.work-card','#work-title','#services-title','#visit-title','#enquiry-title','#faq-title']) {
         const element=document.querySelector(selector);
         scrollTo({top:element.getBoundingClientRect().top+scrollY-innerHeight+220,behavior:'instant'});
         const frames=[];
         for(let i=0;i<45;i++) {
           await new Promise(requestAnimationFrame);
-          frames.push({top:element.getBoundingClientRect().top+scrollY,scroll:scrollY,height:document.documentElement.scrollHeight,opacity:getComputedStyle(element).opacity});
+          const box=element.getBoundingClientRect();
+          frames.push({top:box.top+scrollY,left:box.left,width:box.width,elementHeight:box.height,scroll:scrollY,height:document.documentElement.scrollHeight,opacity:getComputedStyle(element).opacity});
         }
         results.push({selector,frames});
       }
@@ -243,9 +245,43 @@ for (const width of [390,1440]) {
       expect(Math.max(...frames.map(f=>f.top))-Math.min(...frames.map(f=>f.top))).toBeLessThan(1);
       expect(new Set(frames.map(f=>f.scroll)).size).toBe(1);
       expect(new Set(frames.map(f=>f.height)).size).toBe(1);
+      expect(new Set(frames.map(f=>`${f.left}:${f.width}:${f.elementHeight}`)).size).toBe(1);
       expect(frames.every(f=>f.opacity==='1')).toBe(true);
     }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.locator('.work-grid').screenshot({path:path.join(shots,`stable-gallery-${width}.png`)});
+  });
+
+  test(`heading light effects remain legible, stationary and respect reduced motion at ${width}px`, async ({page}) => {
+    await page.setViewportSize({width,height:900});
+    await ready(page);
+    for(const id of ['work-title','services-title','visit-title','enquiry-title','faq-title']) {
+      const heading=page.locator(`#${id}`);
+      const label=await heading.innerText();
+      await heading.evaluate(element=>element.scrollIntoView({behavior:'instant',block:'center'}));
+      await expect.poll(()=>heading.evaluate(element=>element.getAnimations({subtree:true}).length)).toBeGreaterThan(0);
+      const box=await heading.boundingBox();
+      const documentHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
+      await heading.evaluate(element=>element.getAnimations({subtree:true}).forEach(animation=>animation.pause()));
+      for(const time of [0,900,1750]) {
+        await heading.evaluate((element,time)=>element.getAnimations({subtree:true}).forEach(animation=>animation.currentTime=time),time);
+        expect(await heading.boundingBox()).toEqual(box);
+        expect(await heading.innerText()).toBe(label);
+        expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(documentHeight);
+        expect(await heading.evaluate(element=>getComputedStyle(element).transform)).toBe('none');
+        if(time===900) await page.screenshot({path:path.join(shots,`heading-${id}-${width}.png`)});
+      }
+      // Complete the effect naturally, then confirm it does not replay on re-entry.
+      await heading.evaluate(element=>element.getAnimations({subtree:true}).forEach(animation=>animation.finish()));
+      await expect(heading).not.toHaveClass(/is-shining/);
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+      await heading.evaluate(element=>element.scrollIntoView({behavior:'instant',block:'center'}));
+      expect(await heading.evaluate(element=>element.getAnimations({subtree:true}).length)).toBe(0);
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto('./');
+    await page.locator('#work-title').scrollIntoViewIfNeeded();
+    expect(await page.locator('#work-title').evaluate(element=>element.getAnimations({subtree:true}).length)).toBe(0);
+    await expect(page.getByRole('heading',{name:'THE WORK SPEAKS.',exact:true})).toBeVisible();
   });
 }

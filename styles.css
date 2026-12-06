@@ -140,12 +140,12 @@
 .hero-word{display:block;transform-origin:left bottom}
 .hero-shutter{display:none}
 @media(prefers-reduced-motion:no-preference){
-  .hero:not(.intro-finished) .hero-word{animation:hero-type-strike .64s cubic-bezier(.16,1,.3,1) both}
-  .hero:not(.intro-finished) .hero-line:nth-child(2) .hero-word{animation-delay:.09s}
-  .hero:not(.intro-finished) .hero-line:nth-child(3) .hero-word{animation-delay:.18s}
-  .hero:not(.intro-finished) .hero-photo{animation:hero-photo-settle 1.05s cubic-bezier(.16,1,.3,1) both}
-  .hero:not(.intro-finished) .hero-shutter{display:block;position:absolute;inset:-1px -16%;z-index:2;background:var(--bg);border-left:18px solid var(--accent);pointer-events:none;animation:hero-blade-cut .82s .05s cubic-bezier(.76,0,.24,1) both}
-  .hero:not(.intro-finished) .photo-stamp{animation:hero-stamp-hit .48s .55s cubic-bezier(.16,1,.3,1) both}
+  .hero:not(.intro-finished) .hero-word{animation:hero-type-strike 1.12s cubic-bezier(.16,1,.3,1) both}
+  .hero:not(.intro-finished) .hero-line:nth-child(2) .hero-word{animation-delay:.18s}
+  .hero:not(.intro-finished) .hero-line:nth-child(3) .hero-word{animation-delay:.36s}
+  .hero:not(.intro-finished) .hero-photo{animation:hero-photo-settle 2.2s cubic-bezier(.16,1,.3,1) both}
+  .hero:not(.intro-finished) .hero-shutter{display:block;position:absolute;inset:-1px -16%;z-index:2;background:var(--bg);border-left:18px solid var(--accent);pointer-events:none;animation:hero-blade-cut 1.65s .12s cubic-bezier(.76,0,.24,1) both}
+  .hero:not(.intro-finished) .photo-stamp{animation:hero-stamp-hit .8s 1.3s cubic-bezier(.16,1,.3,1) both}
 }
 @keyframes hero-type-strike{
   from{transform:translate3d(0,115%,0) skewY(6deg)}
@@ -164,4 +164,24 @@
   from{opacity:0;transform:scale(1.85) rotate(-23deg)}
   70%{opacity:1;transform:scale(.94) rotate(-6deg)}
   to{opacity:1;transform:scale(1) rotate(-8deg)}
+}
+
+/* Light crosses the letters; the heading and its line boxes never move. */
+.heading-fx{position:relative;--heading-base:var(--ink);--heading-shine:var(--accent)}
+.light-section .heading-fx{--heading-base:var(--dark);--heading-shine:#287644}
+.visit-section .heading-fx{--heading-base:var(--dark);--heading-shine:#315d3e}
+.heading-fx .outline-text{--heading-base:transparent}
+.heading-fx::after{content:'';position:absolute;left:0;bottom:-12px;width:64px;height:3px;background:var(--heading-shine);opacity:0;transform:scaleX(0);transform-origin:left center;pointer-events:none}
+.heading-fx.has-revealed::after{opacity:.85;transform:scaleX(1)}
+@media(prefers-reduced-motion:no-preference){
+  .heading-fx.is-shining .heading-text{color:transparent;background-image:linear-gradient(110deg,var(--heading-base) 0%,var(--heading-base) 40%,var(--heading-shine) 49%,var(--heading-base) 58%,var(--heading-base) 100%);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;box-decoration-break:clone;-webkit-box-decoration-break:clone;animation:heading-light-pass 1.8s cubic-bezier(.4,0,.2,1) both}
+  .heading-fx.is-shining::after{animation:heading-rule-draw .9s .15s cubic-bezier(.16,1,.3,1) both}
+}
+@keyframes heading-light-pass{
+  from{background-position:100% 0}
+  to{background-position:0% 0}
+}
+@keyframes heading-rule-draw{
+  from{opacity:0;transform:scaleX(0)}
+  to{opacity:.85;transform:scaleX(1)}
 }

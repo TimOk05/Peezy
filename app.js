@@ -157,9 +157,38 @@ window.addEventListener('touchstart', finishHeroIntro, {passive: true, once: tru
 hero.addEventListener('animationend', event => {
   if (event.animationName === 'hero-photo-settle') finishHeroIntro();
 });
+
+// Decorative colour only: no translation, resizing or hiding of readable headings.
+const sectionHeadings = [...document.querySelectorAll('main section[aria-labelledby] > h2, #work-title, #services-title, #visit-title, #enquiry-title, #faq-title')];
+sectionHeadings.forEach(heading => {
+  heading.classList.add('heading-fx');
+  [...heading.childNodes].forEach(node => {
+    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+      const text = document.createElement('span');
+      text.className = 'heading-text';
+      node.replaceWith(text);
+      text.append(node);
+    } else if (node.nodeType === Node.ELEMENT_NODE && node.matches('.outline-text')) {
+      node.classList.add('heading-text');
+    }
+  });
+  heading.addEventListener('animationend', event => {
+    if (event.animationName === 'heading-light-pass') heading.classList.remove('is-shining');
+  });
+});
+const headingObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    headingObserver.unobserve(entry.target);
+    if (!reducedMotion.matches) entry.target.classList.add('has-revealed', 'is-shining');
+  });
+}, {threshold: .5, rootMargin: '0px 0px -10% 0px'});
+sectionHeadings.forEach(heading => headingObserver.observe(heading));
+
 reducedMotion.addEventListener('change', event => {
   if (event.matches) {
     finishHeroIntro();
+    sectionHeadings.forEach(heading => heading.classList.remove('is-shining'));
     document.getAnimations().forEach(animation => animation.cancel());
   }
 });

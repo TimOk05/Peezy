@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const url='https://timok05.github.io/Peezy/';
-const directory=path.join(os.tmpdir(),'peezy-motion-review');
+const directory=path.join(os.tmpdir(),'peezy-heading-effects-review');
 fs.mkdirSync(directory,{recursive:true});
 const browser=await chromium.launch();
 const errors=[];
@@ -21,6 +21,7 @@ for(const width of [390,1440]){
   assert.equal(await page.locator('meta[name=robots]').getAttribute('content'),'noindex, nofollow');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.equal(await page.locator('.hero-line').count(),3);
+  assert.equal(await page.locator('.heading-fx').count(),5);
   await page.screenshot({path:path.join(directory,`live-${width}.png`),animations:'disabled'});
   const displacement=await page.evaluate(async()=>{
     const card=document.querySelector('.work-card');
@@ -30,6 +31,15 @@ for(const width of [390,1440]){
     return Math.max(...positions)-Math.min(...positions);
   });
   assert(displacement<1,`Gallery moved ${displacement}px after entering the viewport`);
+  const headingDisplacement=await page.evaluate(async()=>{
+    const heading=document.querySelector('#services-title');
+    heading.scrollIntoView({behavior:'instant',block:'center'});
+    const positions=[];
+    for(let i=0;i<45;i++){await new Promise(requestAnimationFrame);positions.push(heading.getBoundingClientRect().top+scrollY);}
+    return Math.max(...positions)-Math.min(...positions);
+  });
+  assert(headingDisplacement<1,`Heading moved ${headingDisplacement}px during its colour effect`);
+  await page.screenshot({path:path.join(directory,`live-headings-${width}.png`)});
   if(width===390){
     await page.locator('.work-card').first().click();
     assert(await page.locator('#photo-dialog').isVisible());
