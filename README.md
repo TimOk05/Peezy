@@ -2,7 +2,9 @@
 
 An independent, responsive demo for a Leicester LE3 barber. Black and green editorial styling, three original client photographs, accessible photo viewer, exact service prices and a local-only booking/payment preview.
 
-Live target: https://timok05.github.io/Peezy/
+Publication is temporarily disabled at Tim’s request (11 December 2026). The former address, https://timok05.github.io/Peezy/, returns HTTP 404. GitHub Pages is disabled and the `pages.yml` publishing workflow is paused (`disabled_manually`). Source files remain available in this repository. Do not republish until Tim asks to reactivate the site.
+
+To restore publication after that request: configure GitHub Pages with `build_type: workflow`, enable `.github/workflows/pages.yml`, and dispatch it. Then verify the public site again.
 
 ## Local development
 
